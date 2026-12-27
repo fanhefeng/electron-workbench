@@ -17,7 +17,7 @@
 
 ## 产品范围
 
-一个窗口提供工作区、活动和设置。主要流程是打开 HTTPS 网页、管理标签、复制地址、截图、下载以及恢复工作区。设备授权、特殊 OAuth、多窗口和远端 JSAPI 只在有实际业务需求时单独设计。
+一个窗口提供工作区、活动和设置。主要流程是打开 HTTPS 网页、管理标签、复制地址、截图、下载以及恢复工作区。首页以地址和实际快捷入口为主，其他桌面操作按需出现；嵌入页面应保留完整工具栏和自己的会话。验收以真实任务可完成、标签状态可恢复、下载结果与实际终态一致为准，而不以装饰或静态示意为成功标准。设备授权、特殊 OAuth、多窗口和远端 JSAPI 只在有实际业务需求时单独设计。
 
 ## 进程与模块
 
@@ -47,7 +47,7 @@ preload / contextBridge
 
 容器位置由 renderer 实际布局测量后上报，主进程按主壳的 `getZoomFactor()` 换算为原生坐标，再限制在窗口范围内；设置、主页和模态框显示时隐藏原生网页 View，因为它不是 DOM 元素，普通 CSS `z-index` 不能成为可靠的遮挡方案。用户关闭标签、正常关闭窗口和退出应用会等待 `webContents.close({ waitForBeforeUnload: true })` 的销毁或取消结果；取消时不删除标签描述、不切换选中项、不保存关闭状态。关闭与 Canvas 重建共用关闭等待及监听清理；实际销毁后才移除 View。宿主窗口被销毁或 View 创建失败时强制回收资源。官方特别说明，关闭承载窗口不会替应用销毁附加的 WebContentsView 内容。[缩放接口](https://www.electronjs.org/docs/latest/api/web-contents#contentsgetzoomfactor)、[BaseWindow 资源管理](https://www.electronjs.org/docs/latest/api/base-window#resource-management)
 
-恢复时只读取 tab 描述；首次激活才创建网页进程，限制 tab 数量、活动记录和下载历史的内存上限。保留已打开 tab 的页面状态，避免每次切换都重新加载。性能优化以实际运行测量为依据。[Electron 性能指南](https://www.electronjs.org/docs/latest/tutorial/performance)
+恢复时只读取 tab 描述；首次激活才创建网页进程，限制 tab 数量、活动记录和已结束下载历史的内存上限；进行中及可恢复中断的下载不因历史达到上限而移除。保留已打开 tab 的页面状态，避免每次切换都重新加载。性能优化以实际运行测量为依据。[Electron 性能指南](https://www.electronjs.org/docs/latest/tutorial/performance)
 
 ### 页签图标
 

@@ -14,6 +14,7 @@ import type {
   Activity,
   Bounds,
   DesktopAPI,
+  Download,
   Page,
   ShellCommand,
   Snapshot,
@@ -23,13 +24,14 @@ import { Storage, type SavedState } from './storage.ts';
 import { Tabs } from './tabs.ts';
 import { Native } from './native.ts';
 import { Updater } from './updater.ts';
+import { finishDownload, retainDownloads } from './downloads.ts';
 
 function windowColors(dark: boolean) {
   return {
-    background: dark ? '#1f2125' : '#ffffff',
+    background: dark ? '#25262a' : '#f3f3f4',
     overlay: {
-      color: dark ? '#25282d' : '#f6f7f8',
-      symbolColor: dark ? '#e9ecf0' : '#24272d',
+      color: dark ? '#25262a' : '#f3f3f4',
+      symbolColor: dark ? '#ecedef' : '#202124',
       height: 52,
     },
   };
@@ -509,7 +511,8 @@ export class Application {
       showDownload: async (id: string) => {
         const key = this.id(id);
         const download = this.state.downloads.find((d) => d.id === key);
-        if (download?.state === 'completed' && download.path) shell.showItemInFolder(download.path);
+        if (download?.finished && download.state === 'completed' && download.path)
+          shell.showItemInFolder(download.path);
       },
       updateAction: async (action: 'check' | 'download' | 'install') => {
         if (!['check', 'download', 'install'].includes(action))
@@ -538,29 +541,41 @@ export class Application {
     if (this.watchedSessions.has(session)) return;
     this.watchedSessions.add(session);
     session.on('will-download', (_event, item) => {
-      const download = {
+      const download: Download = {
         id: randomUUID(),
         name: basename(item.getFilename()),
         received: 0,
         total: item.getTotalBytes(),
-        state: 'progressing' as const,
+        state: 'progressing',
+        finished: false,
       };
       this.state.downloads.unshift(download);
-      this.state.downloads = this.state.downloads.slice(0, 30);
+      this.state.downloads = retainDownloads(this.state.downloads);
       item.setSaveDialogOptions({ defaultPath: join(app.getPath('downloads'), download.name) });
       const updated = (_event: Electron.Event, status: 'progressing' | 'interrupted') => {
-        Object.assign(download, { received: item.getReceivedBytes(), state: status });
+        Object.assign(download, {
+          received: item.getReceivedBytes(),
+          total: item.getTotalBytes(),
+          state: status,
+        });
         this.changed();
       };
       item.on('updated', updated);
       item.once('done', (_event, status) => {
         item.removeListener('updated', updated);
-        Object.assign(download, {
-          state: status,
-          received: item.getReceivedBytes(),
-          path: status === 'completed' ? item.getSavePath() : undefined,
-        });
-        this.addActivity('download', download.name);
+        const kind = finishDownload(
+          download,
+          status,
+          item.getReceivedBytes(),
+          item.getTotalBytes(),
+          status === 'completed' ? item.getSavePath() : undefined,
+        );
+        // Terminal history is recent by completion, not launch time.
+        this.state.downloads = retainDownloads([
+          download,
+          ...this.state.downloads.filter((entry) => entry !== download),
+        ]);
+        this.addActivity(kind, download.name);
         this.changed();
       });
       this.changed();

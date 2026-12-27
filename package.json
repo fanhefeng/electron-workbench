@@ -1,6 +1,6 @@
 {
   "name": "electron-workbench",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "description": "A small Electron workspace: tabs, embedded pages, and native essentials.",
   "private": true,
   "type": "module",

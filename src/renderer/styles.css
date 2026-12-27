@@ -6,40 +6,44 @@
     'PingFang SC',
     sans-serif;
   color-scheme: light;
-  --bg: #fff;
-  --bar: #f6f7f8;
+  --bg: #f3f3f4;
+  --bar: #f0f0f1;
   --surface: #fff;
-  --ink: #24272d;
-  --muted: #6f7580;
-  --line: #e2e5e9;
-  --control-border: #d3d8df;
-  --hover: #f1f3f5;
-  --selected: #e9edf1;
-  --accent: #424b59;
+  --ink: #202124;
+  --muted: #62666d;
+  --line: #e0e1e3;
+  --control-border: #7f858d;
+  --hover: #ebeced;
+  --selected: #e5e6e8;
+  --accent: #30343b;
   --on-accent: #fff;
-  --focus: #7a8aa0;
-  --error: #bc3f39;
-  --shadow: 0 1px 2px #18212f08;
+  --focus: #4c6d95;
+  --error: #b3262b;
+  --warning: #805b16;
+  --success: #24633f;
+  --shadow: none;
   --popup-shadow: 0 5px 20px #17212e1a, 0 1px 4px #17212e0a;
   background: var(--bg);
   color: var(--ink);
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #1f2125;
-  --bar: #25282d;
-  --surface: #282b30;
-  --ink: #e9ecf0;
-  --muted: #9ba2ad;
-  --line: #363b43;
-  --control-border: #464d58;
-  --hover: #30353d;
-  --selected: #373e48;
-  --accent: #ced5df;
-  --on-accent: #242931;
-  --focus: #9cabc1;
-  --error: #f18a84;
-  --shadow: 0 1px 2px #0002;
+  --bg: #25262a;
+  --bar: #292b30;
+  --surface: #1e2024;
+  --ink: #ecedef;
+  --muted: #b7bbc1;
+  --line: #34363c;
+  --control-border: #757a82;
+  --hover: #34363c;
+  --selected: #3a3d43;
+  --accent: #e0e1e3;
+  --on-accent: #202124;
+  --focus: #a5bde0;
+  --error: #ffb2b7;
+  --warning: #f4d391;
+  --success: #a5d6b6;
+  --shadow: none;
   --popup-shadow: 0 6px 24px #0005, 0 1px 4px #0002;
 }
 :root[data-accent='moss'] {
@@ -122,7 +126,7 @@ h1 {
   letter-spacing: -0.4px;
 }
 h2 {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.5;
   margin-block-end: 10px;
@@ -152,7 +156,7 @@ small {
   block-size: 52px;
   flex-shrink: 0;
   padding-inline: 18px;
-  background: var(--bar);
+  background: var(--bg);
   user-select: none;
   -webkit-app-region: drag;
 }
@@ -173,9 +177,9 @@ nav {
 }
 .nav-item {
   border: 0;
-  border-radius: 5px;
+  border-radius: 6px;
   background: none;
-  padding: 6px 12px;
+  padding: 7px 12px;
   color: var(--muted);
   font-size: 12px;
 }
@@ -226,6 +230,7 @@ nav {
   flex: 0 0 184px;
   inline-size: 184px;
   border-inline-end: 1px solid var(--line);
+  border-radius: 7px;
   color: var(--muted);
   user-select: none;
   transition:
@@ -238,18 +243,21 @@ nav {
 }
 .tab:hover {
   background: var(--hover);
+  box-shadow: inset 0 0 0 3px var(--bar);
   color: var(--ink);
 }
 .tab.selected {
-  background: var(--bg);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 3px var(--bar);
   color: var(--ink);
 }
 .tab::after {
   content: '';
   position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
+  inset-inline: calc(50% - 14px);
+  inset-block-end: 3px;
   block-size: 2px;
+  border-radius: 1px;
   background: var(--accent);
   opacity: 0;
   pointer-events: none;
@@ -359,19 +367,26 @@ nav {
   min-block-size: 0;
   overflow: auto;
   scrollbar-gutter: stable;
+  background: var(--surface);
+}
+/* Shell pages own their surface. Keep embedded native views rectangular. */
+.content[data-view='shell'] {
+  margin: 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
 }
 .page {
   max-inline-size: 820px;
-  padding: 32px 36px;
+  padding: 36px 40px;
   margin-inline: auto;
 }
 .page-header {
-  margin-block-end: 26px;
+  margin-block-end: 24px;
 }
 .page-header > p {
   margin-block-start: 6px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.6;
 }
 .ui-button {
@@ -444,7 +459,7 @@ nav {
 .ui-select {
   border: 1px solid var(--control-border);
   border-radius: 6px;
-  background: var(--surface);
+  background: var(--bar);
   min-inline-size: 0;
   min-block-size: 34px;
   padding: 7px 10px;
@@ -464,6 +479,7 @@ nav {
 .ui-select:focus {
   outline: none;
   border-color: var(--focus);
+  background: var(--surface);
   box-shadow: none;
 }
 .ui-input[aria-invalid='true'] {
@@ -574,8 +590,7 @@ nav {
 }
 .settings-group {
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border-block: 1px solid var(--line);
 }
 .setting-row {
   display: flex;
@@ -583,7 +598,7 @@ nav {
   justify-content: space-between;
   gap: 24px;
   min-block-size: 58px;
-  padding: 13px 16px;
+  padding: 13px 0;
 }
 .setting-row + .setting-row {
   border-block-start: 1px solid var(--line);
@@ -594,7 +609,7 @@ nav {
 .setting-copy > label,
 .setting-copy > span {
   font-weight: 500;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
 }
 .setting-copy > label {
@@ -602,7 +617,7 @@ nav {
 }
 .setting-copy p {
   margin-block-start: 4px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   line-height: 1.55;
 }
@@ -676,7 +691,7 @@ nav {
 .resource-button {
   display: block;
   inline-size: 100%;
-  padding: 10px 12px;
+  padding: 9px 8px;
   border: 0;
   border-radius: 6px;
   background: none;
@@ -695,7 +710,7 @@ nav {
 }
 .resource-button small {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   margin-block-start: 3px;
   color: var(--muted);
 }
@@ -703,6 +718,11 @@ nav {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+.activity-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .activity-row {
   display: flex;
@@ -716,13 +736,24 @@ nav {
   min-inline-size: 0;
 }
 .activity-row strong {
-  font-size: 12px;
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
 .activity-row small {
   display: block;
   margin-block-start: 4px;
-  font-size: 11px;
+  font-size: 12px;
+}
+.activity-row .download-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.download-meta .completed {
+  color: var(--success);
+}
+.download-meta .interrupted {
+  color: var(--warning);
 }
 .activity-row time {
   color: var(--muted);
@@ -986,6 +1017,10 @@ progress {
   }
   .address-bar .ui-input:focus {
     outline: none;
+  }
+  .tab.selected {
+    outline: 1px solid Highlight;
+    outline-offset: -3px;
   }
   .tab.selected::after,
   .tab[data-drop-edge]::before {

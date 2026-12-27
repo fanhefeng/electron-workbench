@@ -6,7 +6,7 @@
 
 从 [GitHub Releases](https://github.com/fanhefeng/electron-workbench/releases) 下载 macOS Apple Silicon / Intel、Windows x64 或 Linux x64 安装包。当前版本没有 Developer ID、公证或 Windows 代码签名，首次运行的系统放行步骤及 SHA-256 校验方法见 [安装说明](docs/install.md)。
 
-macOS 首次打开 Workbench 被系统拦截时，见 [解除下载隔离并启动](docs/install.md#macos)。
+macOS 首次打开 Workbench 被系统拦截时，见 [系统放行与来源核验](docs/install.md#macos)。
 
 ## 开发
 
@@ -35,11 +35,17 @@ npm run dev
 
 ## 功能
 
+工作区使用两层顶部导航与原生系统字体，中性近实色工作正文、清晰的标签状态和分组列表；保留现有独立网页容器、主题和交互行为。
+
+![Workbench 活动页：真实下载测试的完成、取消与中断状态](docs/screenshots/activity.png)
+
+_真实 Electron 测试运行截图（合成下载数据，不含个人文件）。_
+
 - 网页：最多 12 个 HTTPS 标签，切换、拖动与键盘排序、导航、站点图标和错误重试。
 - 页面操作：复制地址、保存截图、打开独立 DevTools、在系统浏览器打开。
 - 桌面：原生菜单、快捷键、托盘、通知、下载、单实例和深链。
 - 偏好：中英文、系统 / 浅色 / 深色、强调色、恢复页面、关闭到托盘和登录自启。
-- 状态：串行异步保存设置与网页列表，窗口状态由 Electron 保存；活动与下载记录在应用退出后清空。
+- 状态：串行异步保存设置与网页列表，窗口状态由 Electron 保存；活动与下载记录在应用退出后清空。下载真实区分进行中、完成、取消与中断，未结束的任务不受历史上限影响。
 - 更新：配置 HTTPS 更新源后，可手动检查、下载和安装。
 
 HTML-in-Canvas 是嵌入网页的实验性选项，默认关闭，设置自动保存。新网页直接使用当前值，已打开网页在显式刷新后应用；刷新时保留标签身份、导航历史、缩放和静音状态，并尊重网页的卸载取消。

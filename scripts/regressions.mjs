@@ -46,7 +46,23 @@ async function resumeShellRecovery(application) {
 async function launch(t, updateFailure) {
   const root = resolve('.');
   const data = await mkdtemp(join(tmpdir(), 'workbench-regression-'));
-  const server = createServer((_req, res) => {
+  const server = createServer((req, res) => {
+    if (req.url?.startsWith('/download-')) {
+      const mode = req.url.slice('/download-'.length);
+      const name = `${mode}.txt`;
+      const payload = 'Synthetic download content.';
+      res.writeHead(200, {
+        'Content-Type': 'text/plain',
+        'Content-Disposition': `attachment; filename="${name}"`,
+        'Content-Length': mode === 'interrupt' ? 100000 : Buffer.byteLength(payload),
+      });
+      if (mode !== 'interrupt') res.end(payload);
+      else {
+        res.write(payload);
+        setTimeout(() => res.destroy(), 200);
+      }
+      return;
+    }
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.end('<!doctype html><title>Draft</title><textarea id="draft">Unsaved draft</textarea>');
   });
@@ -1128,4 +1144,92 @@ await test('operation failures stay readable and do not overlap the native page'
   await page.screenshot({ path: '/tmp/workbench-operation-error.png' });
   await alert.getByRole('button', { name: '关闭', exact: true }).click();
   assert.equal(await page.getByRole('alert').count(), 0);
+});
+
+await test('download terminal results and reveal action agree with real transfers', async (t) => {
+  const { application, page, snapshot, open, data } = await launch(t);
+  const tab = await open('downloads-test');
+  await application.evaluate(({ session }, directory) => {
+    const web = session.fromPartition('persist:web-pages');
+    web.on('will-download', (_event, item) => {
+      item.setSavePath(`${directory}/${item.getFilename()}`);
+      if (item.getFilename() === 'cancel.txt') item.cancel();
+    });
+  }, data);
+  for (const mode of ['complete', 'cancel', 'interrupt']) {
+    const url = new URL(`/download-${mode}`, tab.url).href;
+    await application.evaluate(
+      ({ webContents }, { id, url }) => webContents.fromId(id).downloadURL(url),
+      { id: tab.contentsId, url },
+    );
+    await waitFor(
+      snapshot,
+      (state) =>
+        state.downloads.some(
+          (item) =>
+            item.name === `${mode}.txt` &&
+            (mode === 'interrupt' ? item.state === 'interrupted' : item.finished),
+        ),
+      `Download did not reach expected state: ${mode}`,
+    ).catch(async (error) => {
+      console.error(
+        'Observed test download states:',
+        (await snapshot()).downloads.map(({ name, state, finished }) => ({
+          name,
+          state,
+          finished,
+        })),
+      );
+      throw error;
+    });
+  }
+  const state = await snapshot();
+  const expected = {
+    'complete.txt': ['completed', 'download'],
+    'cancel.txt': ['cancelled', 'downloadCancelled'],
+  };
+  for (const [name, [status, activity]] of Object.entries(expected)) {
+    const item = state.downloads.find((download) => download.name === name);
+    assert.equal(item.state, status);
+    assert.equal(!!item.path, status === 'completed');
+    assert.ok(state.activity.some((entry) => entry.label === name && entry.kind === activity));
+  }
+  const network = state.downloads.find((item) => item.name === 'interrupt.txt');
+  console.log('Real network interruption terminal status:', network.finished);
+  assert.equal(network.state, 'interrupted');
+  assert.equal(!!network.path, false);
+  if (!network.finished)
+    assert.equal(
+      state.activity.some((entry) => entry.label === network.name),
+      false,
+    );
+  else
+    assert.ok(
+      state.activity.some(
+        (entry) => entry.label === network.name && entry.kind === 'downloadInterrupted',
+      ),
+    );
+  assert.equal(await readFile(join(data, 'complete.txt'), 'utf8'), 'Synthetic download content.');
+  await page.getByRole('button', { name: '活动', exact: true }).click();
+  const downloads = page.locator('.settings-section').first();
+  const row = (name) => downloads.getByRole('listitem').filter({ hasText: name });
+  assert.match(await row('complete.txt').innerText(), /已完成/);
+  assert.match(await row('cancel.txt').innerText(), /已取消/);
+  assert.match(await row('interrupt.txt').innerText(), /已中断/);
+  assert.equal(
+    await row('complete.txt')
+      .locator('.download-meta')
+      .evaluate((element) => window.getComputedStyle(element).display),
+    'flex',
+  );
+  assert.equal(await downloads.getByRole('button', { name: '在文件夹中显示' }).count(), 1);
+  await page.evaluate(() => window.desktop.updateSettings({ locale: 'en', theme: 'dark' }));
+  await page.getByRole('heading', { name: 'Activity', exact: true }).waitFor();
+  assert.match(await row('complete.txt').innerText(), /Completed/);
+  assert.match(await row('cancel.txt').innerText(), /Cancelled/);
+  assert.match(await row('interrupt.txt').innerText(), /Interrupted/);
+  await page.screenshot({
+    path: join(uiResults, 'activity-downloads-dark-en.png'),
+    animations: 'disabled',
+  });
 });

@@ -29,12 +29,14 @@ export interface Download {
   received: number;
   total: number;
   state: 'progressing' | 'completed' | 'cancelled' | 'interrupted';
+  // An interrupted download can still resume until Electron emits done.
+  finished: boolean;
   path?: string;
 }
 export interface Activity {
   id: string;
   time: number;
-  kind: 'opened' | 'closed' | 'download' | 'settings';
+  kind: 'opened' | 'closed' | 'download' | 'downloadCancelled' | 'downloadInterrupted' | 'settings';
   label: string;
 }
 export interface UpdateState {

@@ -255,6 +255,7 @@ export function App() {
         <div
           id="workspace-panel"
           className="content"
+          data-view={state.page === 'workspace' && active ? 'web' : 'shell'}
           role={state.page === 'workspace' ? 'tabpanel' : undefined}
         >
           {state.page === 'workspace' && !active && (
